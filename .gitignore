@@ -1,5 +1,29 @@
+# Dependencias
 node_modules/
-*.log
-.DS_Store
+
+# Netlify (estado local generado por la CLI)
+.netlify/
+
+# Datos publicados generados por la app
+data_published.js
+
+# Bases de datos locales
 leveldb_copy/
 leveldb_profiles/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Editores
+.vscode/
+.idea/
+*.swp
+
+# Logs
+*.log
+npm-debug.log*
+
+# Entorno
+.env
+.env.local
