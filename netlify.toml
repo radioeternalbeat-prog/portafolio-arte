@@ -1,0 +1,11 @@
+# Configuración de despliegue para Netlify (sitio estático, sin build).
+
+[build]
+  publish = "."
+
+# La app maneja las vistas por JavaScript en una sola página.
+# Servir index.html para cualquier ruta no encontrada.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
