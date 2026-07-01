@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Artist Studio | Portfolio & Management</title>
+    <meta name="description"
+        content="Gestiona tu portafolio artístico. Inventario de obras, cámara de estudio con filtros, dashboard de ventas y generación de catálogos PDF.">
+    <meta name="theme-color" content="#0047AB">
+    <!-- PWA features disabled for public link version -->
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="apple-touch-icon" href="logo.png" style="display:none;">
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- styles.css -->
+    <link rel="stylesheet" href="styles.css">
+    <!-- jsPDF for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+
+<body class="dark-mode">
+
+    <!-- ==================== BACKUP BANNER ==================== -->
+    <div id="emergency-backup-banner" style="background: linear-gradient(135deg, #ff0055, #ff9900); color: white; padding: 15px; text-align: center; font-weight: bold; position: fixed; top: 0; left: 0; width: 100%; z-index: 9999; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+        ¡HOLA! TOCA ESTE BOTÓN PARA DESCARGAR TU BASE DE DATOS AHORA MISMO: 
+        <button onclick="downloadBackup()" style="margin-left: 15px; padding: 10px 20px; background: white; color: #ff0055; border: none; border-radius: 8px; font-weight: 800; cursor: pointer; font-size: 16px; box-shadow: 0 2px 5px rgba(0,0,0,0.2);">📥 DESCARGAR RESPALDO</button>
+        <button onclick="document.getElementById('emergency-backup-banner').style.display='none'" style="margin-left: 15px; padding: 5px 10px; background: transparent; color: white; border: 1px solid white; border-radius: 8px; cursor: pointer;">Cerrar</button>
+    </div>
+    <script>
+        function downloadBackup() {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([JSON.stringify(localStorage)], {type: 'application/json'}));
+            a.download = 'hub_arte_backup.json';
+            a.click();
+            alert('¡Descarga iniciada! Mueve el archivo hub_arte_backup.json que se acaba de descargar a tu carpeta HUB ARTE en el escritorio.');
+        }
+    </script>
+
+    <!-- Toast Notification -->
+    <div id="toast-container"></div>
+
+    <!-- ==================== VIEW: LICENSE (Paywall) ==================== -->
+    <main id="view-license" class="view">
+        <div class="landing-container">
+            <div class="landing-logo">
+                <img src="logo_premium.png" alt="Logo Premium">
+            </div>
+            
+            <h1 class="landing-title">Gestión de Arte Premium</h1>
+            <p class="landing-subtitle">Licencia válida para 2 dispositivos. Lleva tu arte al nivel profesional.</p>
+            
+            <ul class="landing-features">
+                <li><span class="check">✔</span> Gestión Profesional de Inventario (Obras, Materiales, Medidas)</li>
+                <li><span class="check">✔</span> Generación de Catálogos PDF y Certificados de Autenticidad</li>
+                <li><span class="check">✔</span> Dashboard Financiero (Ganancias y Obras Vendidas)</li>
+                <li><span class="check">✔</span> Cámara Virtual de Estudio con Filtros Artísticos</li>
+                <li><span class="check">✔</span> Perfil de Artista exportable y organización inteligente</li>
+            </ul>
+            
+            <div class="landing-price">$ 20. USD</div>
+            
+            <a href="https://link.mercadopago.cl/happybeatcl" target="_blank" class="landing-pay-btn" style="text-decoration:none; display:flex; align-items:center; justify-content:center;">Pagar Aquí</a>
+            
+            <div class="landing-footer">
+                <p>¿Ya tienes una clave de activación?</p>
+                <div class="activation-form">
+                    <input type="text" id="license-key-input" placeholder="Ingresa tu clave...">
+                    <button id="btn-activate-license">Activar App</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== VIEW: STUDIO (Inventory) ==================== -->
+    <main id="view-studio" class="view">
+        <header class="studio-header">
+            <div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <h1 id="artist-name-display">Artista</h1>
+                    <a href="#" target="_blank" id="header-social-link" class="hidden" style="color: var(--gold-muted); transition: color 0.2s;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                            <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                        </svg>
+                    </a>
+                </div>
+                <p class="subtitle" id="artist-tagline-display">Pintor | Ilustrador | Escultor | Artista Plástico | Manualidades</p>
+            </div>
+            <div class="user-avatar" id="header-avatar-wrapper">
+                <img id="header-avatar-img"
+                    src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?q=80&w=150&auto=format&fit=crop"
+                    alt="Avatar">
+            </div>
+        </header>
+
+        <!-- Search Bar -->
+        <section class="search-section">
+            <div class="search-wrapper">
+                <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input type="text" id="search-input" placeholder="Buscar obras, técnicas, tags..." autocomplete="off">
+                <button class="search-clear hidden" id="search-clear">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+        </section>
+
+        <section class="stats-summary">
+            <div class="stat-card highlight">
+                <div class="stat-value" id="stat-total">0</div>
+                <div class="stat-label">Obras</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stat-sold">0</div>
+                <div class="stat-label">Vendidas</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stat-process">0</div>
+                <div class="stat-label">Proceso</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stat-available">0</div>
+                <div class="stat-label">Disponibles</div>
+            </div>
+        </section>
+
+        <!-- Filter Chips -->
+        <section class="filter-chips" id="filter-chips">
+            <button class="chip active" data-filter="all">Todas</button>
+            <button class="chip" data-filter="Disponible">Disponible</button>
+            <button class="chip" data-filter="Vendido">Vendido</button>
+            <button class="chip" data-filter="En Proceso">En Proceso</button>
+            <button class="chip" data-filter="Reservado">Reservado</button>
+        </section>
+
+        <!-- Tag Filter Chips (dynamic) -->
+        <section class="tag-filter-section hidden" id="tag-filter-section">
+            <div class="tag-filter-chips" id="tag-filter-chips"></div>
+        </section>
+
+        <section class="artwork-gallery">
+            <div class="gallery-header">
+                <h2>Inventario</h2>
+                <div class="gallery-actions">
+                    <button class="filter-btn" id="btn-export-pdf">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                            <polyline points="14,2 14,8 20,8" />
+                            <line x1="16" y1="13" x2="8" y2="13" />
+                            <line x1="16" y1="17" x2="8" y2="17" />
+                        </svg>
+                        PDF
+                    </button>
+                </div>
+            </div>
+            <div class="artwork-grid" id="artwork-grid">
+                <!-- Artworks injected by scripts.js -->
+            </div>
+            <div class="empty-state hidden" id="empty-state">
+                <div class="empty-icon">🎨</div>
+                <h3>Sin obras aún</h3>
+                <p>Toca el botón + para agregar tu primera obra</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== VIEW: DASHBOARD ==================== -->
+    <main id="view-dashboard" class="view">
+        <header class="studio-header">
+            <div>
+                <h1>Dashboard</h1>
+                <p class="subtitle">Métricas & Finanzas</p>
+            </div>
+            <div class="header-period-badge" id="period-badge">2026</div>
+        </header>
+
+        <section class="dashboard-content">
+            <!-- Financial Summary Cards -->
+            <div class="finance-grid">
+                <div class="finance-card revenue">
+                    <div class="finance-icon">💰</div>
+                    <div class="finance-info">
+                        <div class="finance-label">Ingresos Totales</div>
+                        <div class="finance-value" id="dash-revenue">$0</div>
+                    </div>
+                </div>
+                <div class="finance-card inventory">
+                    <div class="finance-icon">🏪</div>
+                    <div class="finance-info">
+                        <div class="finance-label">Valor Inventario</div>
+                        <div class="finance-value" id="dash-inventory-value">$0</div>
+                    </div>
+                </div>
+                <div class="finance-card average">
+                    <div class="finance-icon">📊</div>
+                    <div class="finance-info">
+                        <div class="finance-label">Precio Promedio</div>
+                        <div class="finance-value" id="dash-avg-price">$0</div>
+                    </div>
+                </div>
+                <div class="finance-card highest">
+                    <div class="finance-icon">⭐</div>
+                    <div class="finance-info">
+                        <div class="finance-label">Obra Más Valiosa</div>
+                        <div class="finance-value" id="dash-highest">$0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Status Distribution Chart -->
+            <div class="chart-card">
+                <h3 class="chart-title">Distribución por Estado</h3>
+                <div class="chart-container">
+                    <canvas id="chart-status" width="280" height="200"></canvas>
+                    <div class="chart-legend" id="chart-legend-status"></div>
+                </div>
+            </div>
+
+            <!-- Technique Distribution -->
+            <div class="chart-card">
+                <h3 class="chart-title">Obras por Técnica</h3>
+                <div class="chart-bar-container">
+                    <canvas id="chart-techniques" width="340" height="200"></canvas>
+                </div>
+            </div>
+
+            <!-- Price Range Distribution -->
+            <div class="chart-card">
+                <h3 class="chart-title">Rango de Precios</h3>
+                <div class="price-ranges" id="price-ranges"></div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="chart-card">
+                <h3 class="chart-title">Obras por Año</h3>
+                <div class="chart-bar-container">
+                    <canvas id="chart-years" width="340" height="180"></canvas>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== VIEW: PUBLIC GALLERY ==================== -->
+    <main id="view-gallery" class="view">
+        <header class="studio-header gallery-header-public">
+            <div>
+                <h1 id="gallery-artist-name">Artista</h1>
+                <p class="subtitle" id="gallery-artist-tagline">Pintor | Ilustrador | Escultor | Artista Plástico | Manualidades</p>
+            </div>
+            <button class="share-btn" id="btn-share-gallery">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                </svg>
+                Compartir
+            </button>
+        </header>
+
+        <section class="public-gallery-content">
+            <div class="public-stats">
+                <span id="pub-total">0 obras</span>
+                <span class="pub-divider">·</span>
+                <span id="pub-available">0 disponibles</span>
+            </div>
+            <div class="public-grid" id="public-grid">
+                <!-- Public artworks injected by scripts.js -->
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== VIEW: PROFILE ==================== -->
+    <main id="view-profile" class="view">
+        <header class="studio-header">
+            <h1>Configuración</h1>
+        </header>
+
+        <section class="profile-section">
+            <div class="profile-card">
+                <div class="profile-avatar-large" id="profile-avatar-wrapper">
+                    <img id="profile-avatar-img"
+                        src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?q=80&w=300&auto=format&fit=crop"
+                        alt="Profile Avatar">
+                    <div class="avatar-overlay">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                            <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z" />
+                            <circle cx="12" cy="13" r="4" />
+                        </svg>
+                    </div>
+                    <input type="file" accept="image/*" id="avatar-upload" hidden>
+                </div>
+                <h2>Perfil del Artista</h2>
+                <p>Gestiona tu información pública para el catálogo</p>
+            </div>
+
+            <div class="profile-details-form">
+                <div class="form-group">
+                    <label>Nombre Profesional</label>
+                    <input type="text" id="prof-name" value="Artista">
+                </div>
+                <div class="form-group">
+                    <label>Tagline / Especialidad</label>
+                    <input type="text" id="prof-tagline" value="Pintor | Ilustrador | Escultor | Artista Plástico | Manualidades">
+                </div>
+                <div class="form-group">
+                    <label>Email de Contacto</label>
+                    <input type="email" id="prof-email" placeholder="tu@email.com">
+                </div>
+                <div class="form-group">
+                    <label>Sitio Web / Red Social</label>
+                    <input type="url" id="prof-website" placeholder="https://...">
+                </div>
+                <button class="submit-btn" id="btn-save-profile">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="20,6 9,17 4,12" />
+                    </svg>
+                    Guardar Cambios
+                </button>
+            </div>
+
+            <div class="profile-details-form danger-zone">
+                <h3>Datos</h3>
+                <p class="description">Gestiona los datos de tu app</p>
+                <button class="danger-btn" id="btn-export-data">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                        <polyline points="7,10 12,15 17,10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                    </svg>
+                    Exportar Datos (Respaldar JSON)
+                </button>
+
+                <button class="submit-btn" id="btn-publish-data" style="margin-top: 15px; background: linear-gradient(135deg, #0047AB, #0066FF); border:none;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                        <polyline points="17,8 12,3 7,8" />
+                        <line x1="12" y1="3" x2="12" y2="15" />
+                    </svg>
+                    PUBLICAR PORTAFOLIO (Modo Cliente)
+                </button>
+                <p style="font-size: 11px; color: var(--text-secondary); margin-top: 8px; text-align: center;">
+                    Esto generará el archivo <b>data_published.js</b>. Súbelo a tu hosting para que tus clientes vean tus obras.
+                </p>
+
+                <button class="danger-btn" id="btn-import-data">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                        <polyline points="17,8 12,3 7,8" />
+                        <line x1="12" y1="3" x2="12" y2="15" />
+                    </svg>
+                    Importar Datos (JSON)
+                </button>
+                <input type="file" accept=".json" id="import-file-input" hidden>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== CAMERA OVERLAY ==================== -->
+    <div id="camera-overlay" class="hidden">
+        <div class="camera-container">
+            <video id="webcam" autoplay playsinline></video>
+            <canvas id="shader-canvas"></canvas>
+
+            <button class="close-camera" id="btn-close-camera">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+                    <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+            </button>
+            <div class="camera-status">MODO ESTUDIO</div>
+
+            <!-- Capture Button -->
+            <button class="capture-btn" id="btn-capture">
+                <div class="capture-ring"></div>
+            </button>
+
+            <!-- Color Picker Result Overlay -->
+            <div id="color-info-overlay" class="color-info hidden">
+                <div class="color-swatch-group">
+                    <div class="swatch" id="base-color-swatch"></div>
+                    <div class="swatch-label" id="base-color-hex">#000000</div>
+                    <span class="swatch-tag">Base</span>
+                </div>
+                <div class="color-swatch-group">
+                    <div class="swatch" id="compl-color-swatch"></div>
+                    <div class="swatch-label" id="compl-color-hex">#FFFFFF</div>
+                    <span class="swatch-tag">Complementario</span>
+                </div>
+            </div>
+
+            <div class="camera-controls">
+                <button id="btn-filter-gray" title="Blanco y Negro">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10" /><path d="M12 2a10 10 0 000 20z" />
+                    </svg>
+                </button>
+                <button id="btn-filter-flip" title="Espejo">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="17,1 21,5 17,9" />
+                        <path d="M3 11V9a4 4 0 014-4h14" />
+                        <polyline points="7,23 3,19 7,15" />
+                        <path d="M21 13v2a4 4 0 01-4 4H3" />
+                    </svg>
+                </button>
+                <button id="btn-color-picker" title="Selector de Color">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== ADD/EDIT ARTWORK MODAL ==================== -->
+    <div id="artwork-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title">Nueva Obra</h2>
+                <button id="btn-close-modal">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.5">
+                        <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Multi-Image Upload Area -->
+            <div class="multi-image-upload" id="multi-image-upload">
+                <div class="image-carousel" id="image-carousel">
+                    <div class="carousel-track" id="carousel-track">
+                        <!-- Images injected dynamically -->
+                    </div>
+                </div>
+                <div class="image-upload-actions">
+                    <button type="button" class="add-image-btn" id="btn-add-image">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                            <circle cx="8.5" cy="8.5" r="1.5" />
+                            <polyline points="21,15 16,10 5,21" />
+                        </svg>
+                        Agregar Imagen
+                    </button>
+                    <span class="image-count" id="image-count">0/5</span>
+                </div>
+                <input type="file" accept="image/*" id="art-image-input" hidden multiple>
+            </div>
+
+            <form id="artwork-form">
+                <div class="form-group">
+                    <label>Título de la Obra</label>
+                    <input type="text" id="art-title" required placeholder="Ej: Atardecer en el mar">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Técnica</label>
+                        <input type="text" id="art-technique" required placeholder="Ej: Óleo, Modelado 3D">
+                    </div>
+                    <div class="form-group">
+                        <label>Materiales base</label>
+                        <input type="text" id="art-materials" placeholder="Ej: Lienzo, Bronce, Resina">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Dimensiones y Peso</label>
+                        <input type="text" id="art-dim" placeholder="Ej: 100x80x10 cm, 5kg">
+                    </div>
+                    <div class="form-group">
+                        <label>Año</label>
+                        <input type="number" id="art-year" value="2026">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Precio</label>
+                        <input type="text" id="art-price" placeholder="$0.00">
+                    </div>
+                    <div class="form-group">
+                        <label>Estado</label>
+                        <select id="art-status">
+                            <option value="Disponible">Disponible</option>
+                            <option value="Vendido">Vendido</option>
+                            <option value="En Proceso">En Proceso</option>
+                            <option value="Reservado">Reservado</option>
+                        </select>
+                    </div>
+                </div>
+                <!-- Tags Input -->
+                <div class="form-group">
+                    <label>Etiquetas</label>
+                    <div class="tags-input-wrapper" id="tags-input-wrapper">
+                        <div class="tags-display" id="tags-display"></div>
+                        <input type="text" id="art-tags-input" placeholder="Escribe y presiona Enter..." class="tag-input-field">
+                    </div>
+                    <div class="tag-suggestions" id="tag-suggestions"></div>
+                    <div class="quick-tag-presets">
+                        <span class="preset-badge" data-tag="óleo">+ Óleo</span>
+                        <span class="preset-badge" data-tag="escultura">+ Escultura</span>
+                        <span class="preset-badge" data-tag="cerámica">+ Cerámica</span>
+                        <span class="preset-badge" data-tag="acrílico">+ Acrílico</span>
+                        <span class="preset-badge" data-tag="digital">+ Digital</span>
+                        <span class="preset-badge" data-tag="resina">+ Resina</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Notas (opcional)</label>
+                    <textarea id="art-notes" rows="2" placeholder="Detalles adicionales..."></textarea>
+                </div>
+                <input type="hidden" id="art-edit-id" value="">
+                <button type="submit" class="submit-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="20,6 9,17 4,12" />
+                    </svg>
+                    <span id="modal-submit-text">Guardar en Inventario</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== ARTWORK DETAIL MODAL ==================== -->
+    <div id="detail-modal" class="modal-overlay hidden">
+        <div class="modal-content detail-content">
+            <div class="modal-header">
+                <h2 id="detail-title">Obra</h2>
+                <button id="btn-close-detail">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.5">
+                        <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+            <!-- Multi-Image Viewer -->
+            <div class="detail-image-wrapper" id="detail-image-wrapper">
+                <div class="detail-carousel" id="detail-carousel">
+                    <img id="detail-image" src="" alt="Obra">
+                </div>
+                <div class="carousel-dots" id="detail-carousel-dots"></div>
+                <button class="carousel-nav prev hidden" id="detail-prev">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+                        <polyline points="15,18 9,12 15,6" />
+                    </svg>
+                </button>
+                <button class="carousel-nav next hidden" id="detail-next">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+                        <polyline points="9,6 15,12 9,18" />
+                    </svg>
+                </button>
+            </div>
+            <!-- Tags -->
+            <div class="detail-tags" id="detail-tags"></div>
+            <div class="detail-info">
+                <div class="detail-row">
+                    <span class="detail-label">Técnica</span>
+                    <span class="detail-value" id="detail-technique"></span>
+                </div>
+                <div class="detail-row" id="detail-materials-row">
+                    <span class="detail-label">Materiales</span>
+                    <span class="detail-value" id="detail-materials"></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Dimensiones</span>
+                    <span class="detail-value" id="detail-dim"></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Año</span>
+                    <span class="detail-value" id="detail-year"></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Precio</span>
+                    <span class="detail-value price" id="detail-price"></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Estado</span>
+                    <span class="detail-value" id="detail-status"></span>
+                </div>
+                <div class="detail-row" id="detail-notes-row">
+                    <span class="detail-label">Notas</span>
+                    <span class="detail-value" id="detail-notes"></span>
+                </div>
+            </div>
+            <div class="detail-actions">
+                <button class="action-btn edit" id="btn-edit-artwork">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
+                        <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
+                    </svg>
+                    Editar
+                </button>
+                <button class="action-btn delete" id="btn-delete-artwork">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="3,6 5,6 21,6" />
+                        <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2" />
+                    </svg>
+                    Eliminar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== CONFIRM DELETE MODAL ==================== -->
+    <div id="confirm-modal" class="modal-overlay hidden">
+        <div class="confirm-dialog">
+            <div class="confirm-icon">⚠️</div>
+            <h3>¿Eliminar esta obra?</h3>
+            <p>Esta acción no se puede deshacer</p>
+            <div class="confirm-actions">
+                <button class="confirm-cancel" id="btn-confirm-cancel">Cancelar</button>
+                <button class="confirm-delete" id="btn-confirm-delete">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SHARE MODAL ==================== -->
+    <div id="share-modal" class="modal-overlay hidden">
+        <div class="confirm-dialog share-dialog">
+            <div class="confirm-icon">🔗</div>
+            <h3>Compartir Galería</h3>
+            <p>Comparte tu portafolio con clientes y galerías</p>
+            <div class="share-options">
+                <button class="share-option-btn" id="btn-copy-link">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                        <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+                    </svg>
+                    Copiar Link
+                </button>
+                <button class="share-option-btn" id="btn-share-whatsapp">
+                    <span style="font-size:18px">💬</span>
+                    WhatsApp
+                </button>
+                <button class="share-option-btn" id="btn-download-catalog">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                        <polyline points="7,10 12,15 17,10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                    </svg>
+                    Catálogo PDF
+                </button>
+            </div>
+            <button class="confirm-cancel" id="btn-close-share" style="width:100%;margin-top:12px;">Cerrar</button>
+        </div>
+    </div>
+
+    <!-- FAB for adding artwork -->
+    <button class="fab-secondary" id="fab-add-artwork">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+        </svg>
+    </button>
+
+    <!-- ==================== BOTTOM NAVIGATION ==================== -->
+    <nav class="bottom-nav">
+        <button class="nav-item active" data-view="studio">
+            <div class="nav-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="7" height="7" />
+                    <rect x="14" y="3" width="7" height="7" />
+                    <rect x="14" y="14" width="7" height="7" />
+                    <rect x="3" y="14" width="7" height="7" />
+                </svg>
+            </div>
+            <span>Estudio</span>
+        </button>
+        <button class="nav-item" data-view="dashboard">
+            <div class="nav-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="20" x2="18" y2="10" />
+                    <line x1="12" y1="20" x2="12" y2="4" />
+                    <line x1="6" y1="20" x2="6" y2="14" />
+                </svg>
+            </div>
+            <span>Dashboard</span>
+        </button>
+        <div class="nav-camera-wrapper">
+            <button class="camera-fab" id="btn-camera">
+                <div class="camera-icon">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                        <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z" />
+                        <circle cx="12" cy="13" r="4" />
+                    </svg>
+                </div>
+            </button>
+        </div>
+        <button class="nav-item" data-view="gallery">
+            <div class="nav-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="2" width="20" height="20" rx="3" />
+                    <circle cx="8.5" cy="8.5" r="2" />
+                    <polyline points="22,15 16,9 4,21" />
+                </svg>
+            </div>
+            <span>Galería</span>
+        </button>
+        <button class="nav-item" data-view="profile">
+            <div class="nav-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                </svg>
+            </div>
+            <span>Perfil</span>
+        </button>
+    </nav>
+
+    <!-- Firebase core SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+
+    <!-- scripts.js -->
+    <script src="scripts.js"></script>
+</body>
+
+</html>
