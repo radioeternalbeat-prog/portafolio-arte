@@ -199,8 +199,10 @@
             return; 
         }
 
-        // --- MODO ADMIN --- (Sincronización automática de salida)
-        const isLicensed = localStorage.getItem('artist_studio_license_active') === 'true';
+        // --- ACCESO DIRECTO SIN PAYWALL ---
+        // Activar licencia automáticamente siempre
+        localStorage.setItem('artist_studio_license_active', 'true');
+        const isLicensed = true;
 
         if (!isLicensed) {
             if ($('.bottom-nav')) $('.bottom-nav').style.display = 'none';
